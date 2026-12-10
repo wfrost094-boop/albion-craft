@@ -78,6 +78,7 @@ header{position:relative}.logo{margin-right:14px}#upd{margin-left:auto}.ci .tip{
 .mi{width:1.35em;height:1.35em;vertical-align:-.32em;margin-right:7px;object-fit:contain}
 .sb{background:none;border:0;font:inherit;font-weight:600;color:inherit;cursor:pointer;padding:0;display:inline-flex;gap:5px;align-items:center}.sb span{font-size:11px;opacity:.4}.sb:hover span{opacity:.8}.sb.on span{opacity:1;color:var(--ac)}
 .ki{width:38px;height:38px;object-fit:contain;vertical-align:-10px;margin-right:6px}
+.ib{background:none;border:1px solid var(--ln);border-radius:6px;color:var(--ink2);cursor:pointer;padding:0 6px;margin-left:8px;font-size:13px;line-height:20px}.ib:hover{color:var(--ac);border-color:var(--ac)}
 </style>
 </head>
 <body>
@@ -159,10 +160,10 @@ function detail(c){
  <div><b>Итог партии</b><dl><dt>Себестоимость</dt><dd>${f(c.total)}</dd><dt>Выручка после налога</dt><dd>${f(c.rev)}</dd><dt>Прибыль</dt><dd>${f(c.profit)}</dd><dt>Рентабельность</dt><dd>${f(c.roi)} %</dd></dl></div></div></td></tr>`}
 function pricesView(){
  const rows=Object.keys(P).map(id=>{const p=P[id],o=p.age>S.stale;return `<tr class="${o?'old':''}"><td><div class="nm"><span class="ico">${I[id][2]}</span><div>${I[id][0]}<span class="tg">T${I[id][1]}</span></div></div></td>
- <td class="cell"><input type="number" min="0" data-id="${id}" data-f="sell" value="${p.sell}" aria-label="Цена продажи"></td>
- <td class="cell"><input type="number" min="0" data-id="${id}" data-f="buy" value="${p.buy}" aria-label="Цена покупки"></td>
+ <td class="cell"><input type="number" min="0" data-id="${id}" data-f="sell" value="${p.sell}" aria-label="Купить сразу"></td>
+ <td class="cell"><input type="number" min="0" data-id="${id}" data-f="buy" value="${p.buy}" aria-label="Продать сразу"></td>
  <td>${p.src}<div class="src">${p.age} ч назад${o?' · устарела':''}</div></td></tr>`}).join('');
- return `<section class="card tw"><h3>Цены · ${S.city} · ${S.server}</h3><p class="mut">Введённая цена получает источник «вручную» и текущую дату. Устаревшие подсвечены.</p><table><thead><tr><th>Ингредиент</th><th>Цена продажи</th><th>Цена покупки</th><th>Источник и дата</th></tr></thead><tbody>${rows}</tbody></table></section>`}
+ return `<section class="card tw"><h3>Цены · ${S.city} · ${S.server}</h3><p class="mut">Введённая цена получает источник «вручную» и текущую дату. Устаревшие подсвечены.</p><table><thead><tr><th>Ингредиент</th><th>Купить сразу</th><th>Продать сразу</th><th>Источник и дата</th></tr></thead><tbody>${rows}</tbody></table></section>`}
 function setView(){return `<div class="set">
  <section class="card"><h3>Игрок и город</h3><label class="fld">Город расчёта<select id="scity">${CITIES.map(c=>`<option ${S.city===c?'selected':''}>${c}</option>`).join('')}</select></label>
  <label class="fld">Ежедневный бонус<select id="daily">${[0,10,20].map(x=>`<option value="${x}" ${S.daily===x?'selected':''}>+${x} %</option>`).join('')}</select></label>
@@ -222,7 +223,7 @@ RT.forEach(([k,rn,fn,e,st,sp,cat],ti)=>{let pp=0;for(let t=2;t<=8;t++){const raw
  const ing={};ing[k+'_r'+t]=n;if(t>2)ing[k+'_f'+(t-1)]=1;
  R.push({id:k+'_f'+t,n:fn,t,e,k:'refine',st,c:cat,sp,out:1,v:8*Math.pow(2,t-2),ing,sell:rp,buy:Math.round(rp*.9)});pp=rp}});
 const TF={'Lymhurst|lab':370,'Lymhurst|kitchen':500,'Bridgewatch|lab':700,'Bridgewatch|kitchen':462};
-const US={};R.forEach(r=>Object.keys(r.ing).forEach(i=>(US[i]=US[i]||new Set()).add(r.st)));
+const US={};R.forEach(r=>{(US[r.id]=US[r.id]||new Set()).add(r.st);Object.keys(r.ing).forEach(i=>(US[i]=US[i]||new Set()).add(r.st))});
 const E0=()=>({q:'',st:'all',cat:'all',tier:'all',ench:'all'}),FS={calc:E0(),prices:E0()};
 Object.assign(S,{fav:[],sub:'top',sort:'profit'});TABS.splice(1,0,['top','Выгодные']);
 const stn=id=>(STN.find(x=>x[0]===id)||[0,''])[1];
@@ -231,7 +232,7 @@ function inCat(r,s){return s==='all'||r.c===s||(CT.find(x=>x[0]===r.c)||[])[2]==
 function bar(k){const o=FS[k],pr=k==='prices';
  const op=(a,v)=>a.map(([x,y])=>`<option value="${x}" ${String(v)===String(x)?'selected':''}>${y}</option>`).join('');
  const sel=(f,l,a,v)=>`<label class="fld">${l}<select data-o="${k}" data-f="${f}">${op(a,v)}</select></label>`;
- return `<div class="bar"><label class="fld">Поиск<input type="text" data-o="${k}" data-f="q" value="${o.q}" placeholder="Название"></label>${sel('st','Станция',STN,o.st)}${sel('cat','Категория',pr?[['all','Все'],...GR.map(g=>[g,g])]:catOpts(o.st),o.cat)}${sel('tier','Уровень',[['all','Все'],...[1,2,3,4,5,6,7,8].map(t=>[t,'T'+t])],o.tier)}${sel('ench','Чары',[['all','Все'],...[1,2,3,4].map(t=>[t,'.'+t])],o.ench)}<label class="fld">Качество<select disabled><option>Все</option></select></label><button class="btn" data-reset="${k}" style="align-self:end">Сбросить</button></div>`}
+ return `<div class="bar"><label class="fld">Поиск<input type="text" data-o="${k}" data-f="q" value="${o.q}" placeholder="Название"></label>${sel('st','Станция',STN,o.st)}${sel('cat','Категория',pr?[['all','Все'],...grFor(o.st).map(g=>[g,g])]:catOpts(o.st),o.cat)}${sel('tier','Уровень',[['all','Все'],...[1,2,3,4,5,6,7,8].map(t=>[t,'T'+t])],o.tier)}${sel('ench','Чары',[['all','Все'],...[0,1,2,3,4].map(t=>[t,'.'+t])],o.ench)}<label class="fld">Качество<select disabled><option>Все</option></select></label><button class="btn" data-reset="${k}" style="align-self:end">Сбросить</button></div>`}
 function params(){const c=(k,l)=>`<label class="chk"><input type="checkbox" data-s="${k}" ${S[k]?'checked':''}>${l}</label>`,s=(k,l,a)=>`<label class="fld">${l}<select data-s="${k}">${a.map(([x,y])=>`<option value="${x}" ${S[k]===x?'selected':''}>${y}</option>`).join('')}</select></label>`;
  return `<div class="card prm">${c('prem','Премиум')}${c('focus','Фокус')}${s('buy','Покупка ингредиентов',[['instant','Мгновенно'],['order','Через ордер (+2,5 %)']])}${s('sell','Продажа продукта',[['order','Через ордер'],['instant','Мгновенно']])}${s('sort','Сортировка',[['profit','Прибыль партии'],['unit','Прибыль за штуку'],['roi','Рентабельность']])}</div>`}
 function calc(r){const b=18+(r.k==='food'&&S.city==='Caerleon'?15:0)+(r.k==='potion'&&S.city==='Brecilien'?15:0)+(r.k==='refine'&&S.city===r.sp?40:0)+(S.focus?59:0)+S.daily;
@@ -251,8 +252,8 @@ function calcV(){const o=FS.calc;let cs=R.filter(r=>(o.st==='all'||r.st===o.st)&
 function topV(){const fav=S.sub==='fav';let cs=fav?R.filter(r=>S.fav.includes(r.id)).map(calc):R.map(calc).filter(c=>!c.miss&&c.profit>0);cs=sortRows(cs);if(!fav)cs=cs.slice(0,25);
  return params()+`<div class="sub seg"><button data-sub="top" aria-pressed="${!fav}">Топ-25</button><button data-sub="fav" aria-pressed="${fav}">Избранные (${S.fav.length})</button></div>`+table(cs,fav?'Пока пусто. Отметьте рецепты звёздочкой ☆.':'Нет прибыльных рецептов при текущих ценах.')}
 function pricesV(){const o=FS.prices,ids=Object.keys(P).filter(id=>{const it=I[id];return it[0].toLowerCase().includes(o.q.toLowerCase())&&(o.tier==='all'||it[1]==o.tier)&&(o.cat==='all'||it[4]===o.cat)&&(o.st==='all'||(US[id]&&US[id].has(o.st)))&&o.ench==='all'});
- const rows=ids.map(id=>{const p=P[id],od=p.age>S.stale;return `<tr class="${od?'old':''}"><td><div class="nm"><span class="ico">${I[id][2]}</span><div>${I[id][0]}<span class="tg">T${I[id][1]}</span></div></div></td><td class="cell"><input type="number" min="0" data-id="${id}" data-pf="sell" value="${p.sell}" aria-label="Цена продажи"></td><td class="cell"><input type="number" min="0" data-id="${id}" data-pf="buy" value="${p.buy}" aria-label="Цена покупки"></td><td>${p.src}<div class="src">${p.age} ч назад${od?' · устарела':''}</div></td></tr>`}).join('')||'<tr><td colspan="4"><div class="empty">Ничего не найдено. Измените фильтры.</div></td></tr>';
- return bar('prices')+`<section class="card tw"><h3>Цены · ${S.city} · ${S.server} · ${ids.length} поз.</h3><table><thead><tr><th>Предмет</th><th>Цена продажи</th><th>Цена покупки</th><th>Источник и дата</th></tr></thead><tbody>${rows}</tbody></table></section>`}
+ const rows=ids.map(id=>{const p=P[id],od=p.age>S.stale;return `<tr class="${od?'old':''}"><td><div class="nm"><span class="ico">${I[id][2]}</span><div>${I[id][0]}<span class="tg">T${I[id][1]}</span></div></div></td><td class="cell"><input type="number" min="0" data-id="${id}" data-pf="sell" value="${p.sell}" aria-label="Купить сразу"></td><td class="cell"><input type="number" min="0" data-id="${id}" data-pf="buy" value="${p.buy}" aria-label="Продать сразу"></td><td>${p.src}<div class="src">${p.age} ч назад${od?' · устарела':''}</div></td></tr>`}).join('')||'<tr><td colspan="4"><div class="empty">Ничего не найдено. Измените фильтры.</div></td></tr>';
+ return bar('prices')+`<section class="card tw"><h3>Цены · ${S.city} · ${S.server} · ${ids.length} поз.</h3><table><thead><tr><th>Предмет</th><th>Купить сразу</th><th>Продать сразу</th><th>Источник и дата</th></tr></thead><tbody>${rows}</tbody></table></section>`}
 function setV(){const s=setView().replace(/<label class="fld">Тариф[\s\S]*?<\/label>/,'');
  const mx=`<section class="card tw tfm" style="grid-column:1/-1"><h3>Тарифы станций (серебро за 100 питания)</h3><table><thead><tr><th>Станция</th>${CITIES.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${STN.slice(1).map(([id,n])=>`<tr><td>${n}</td>${CITIES.map(c=>`<td><input type="number" min="0" data-tf="${c}|${id}" value="${TF[c+'|'+id]||0}" aria-label="${n}, ${c}"></td>`).join('')}</tr>`).join('')}</tbody></table></section>`;
  return s.slice(0,-6)+mx+'</div>'}
@@ -283,15 +284,15 @@ function topV(){const fav=S.sub==='fav';let cs=fav?R.filter(r=>S.fav.includes(r.
  return `<p class='mut'>Самые выгодные рецепты по всем станциям при текущих параметрах: ${S.city}, ${S.prem?'премиум':'без премиума'}${S.focus?', с фокусом':''}, циклов: ${S.cy}. <a href='#' data-go='calc'>Изменить параметры</a></p><div class='sub seg'><button data-sub='top' aria-pressed='${!fav}'>Топ-25</button><button data-sub='fav' aria-pressed='${fav}'>Избранные (${S.fav.length})</button></div>`+table(cs,fav?'Пока пусто. Отметьте рецепты звёздочкой ☆.':'Нет прибыльных рецептов при текущих ценах.')}
 function pricesV(){const o=FS.prices,ids=Object.keys(I).filter(id=>{const it=I[id],p=P[id];return it[0].toLowerCase().includes(o.q.toLowerCase())&&(o.tier==='all'||it[1]==o.tier)&&(o.cat==='all'||it[4]===o.cat)&&(o.st==='all'||(US[id]&&US[id].has(o.st)))&&(o.ench==='all'||(I[id][5]||0)==o.ench)&&(S.pst==='all'||(S.pst==='none'?!p:(p&&p.age>S.stale)))});
  const nn=Object.keys(I).filter(id=>!P[id]).length;
- const rows=ids.map(id=>{const p=P[id],od=p&&p.age>S.stale;return `<tr class='${od?'old':''}'><td><div class='nm'><span class='ico'>${I[id][2]}</span><div>${I[id][0]}<span class='tg'>T${I[id][1]}</span></div></div></td><td class='cell'><input type='number' min='0' data-id='${id}' data-pf='sell' value='${p?p.sell:''}' placeholder='—' aria-label='Цена продажи'></td><td class='cell'><input type='number' min='0' data-id='${id}' data-pf='buy' value='${p?p.buy:''}' placeholder='—' aria-label='Цена покупки'></td><td>${p?p.src+`<div class='src'>${p.age} ч назад${od?' · устарела':''}</div>`:`<span class='warn'>⚠ нет цены</span>`}</td></tr>`}).join('')||`<tr><td colspan='4'><div class='empty'>Ничего не найдено. Измените фильтры.</div></td></tr>`;
- return bar('prices')+`<div class='card prm'><label class='fld'>Цена<select data-s='pst'>${[['all','Все'],['none','Нет цены'],['old','Устаревшие']].map(([x,y])=>`<option value='${x}' ${S.pst===x?'selected':''}>${y}</option>`).join('')}</select></label><span class='mut'>Без цены: ${nn} поз.</span></div><section class='card tw'><h3>Цены · ${S.city} · ${S.server} · ${ids.length} поз.</h3><table><thead><tr><th>Предмет</th><th>Цена продажи</th><th>Цена покупки</th><th>Источник и дата</th></tr></thead><tbody>${rows}</tbody></table></section>`}
+ const rows=ids.map(id=>{const p=P[id],od=p&&p.age>S.stale;return `<tr class='${od?'old':''}'><td><div class='nm'><span class='ico'>${I[id][2]}</span><div>${I[id][0]}<span class='tg'>T${I[id][1]}</span></div></div></td><td class='cell'><input type='number' min='0' data-id='${id}' data-pf='sell' value='${p&&p.sell?p.sell:''}' placeholder='—' aria-label='Купить сразу'></td><td class='cell'><input type='number' min='0' data-id='${id}' data-pf='buy' value='${p&&p.buy?p.buy:''}' placeholder='—' aria-label='Продать сразу'></td><td>${p?p.src+`<div class='src'>${p.age} ч назад${od?' · устарела':''}</div>`:`<span class='warn'>⚠ нет цены</span>`}</td></tr>`}).join('')||`<tr><td colspan='4'><div class='empty'>Ничего не найдено. Измените фильтры.</div></td></tr>`;
+ return bar('prices')+`<div class='card prm'><label class='fld'>Цена<select data-s='pst'>${[['all','Все'],['none','Нет цены'],['old','Устаревшие']].map(([x,y])=>`<option value='${x}' ${S.pst===x?'selected':''}>${y}</option>`).join('')}</select></label><span class='mut'>Без цены: ${nn} поз. «Купить сразу» это самый дешёвый ордер на продажу, «Продать сразу» это самый дорогой ордер на покупку.</span></div><section class='card tw'><h3>Цены · ${S.city} · ${S.server} · ${ids.length} поз.</h3><table><thead><tr><th>Предмет</th><th>Купить сразу</th><th>Продать сразу</th><th>Источник и дата</th></tr></thead><tbody>${rows}</tbody></table></section>`}
 function closeDr(){$('dr').classList.remove('open');$('dro').classList.remove('open')}
 function openDr(id){const r=R.find(x=>x.id===id),c=calc(r),[cl,tx]=status(c),u=r.out*S.cy;let h=`<div style='display:flex;justify-content:space-between;align-items:start;gap:10px'><div><h2 style='margin:0 0 4px;font-size:20px'>${r.e} ${r.n}</h2><div class='mut'>T${r.t} · ${stn(r.st)} · ${S.city} · ${f(S.cy,0)} цикл. × ${r.out}</div></div><button class='btn' id='drx' aria-label='Закрыть'>✕</button></div>`;
  if(c.miss)h+=`<div class='vd s-gr' style='margin-top:16px'>Нет цен на ингредиенты: ${c.miss.join(', ')}</div><button class='btn pri' id='drp'>Перейти к ценам</button>`;
  else{const gross=(S.sell==='order'?r.sell:r.buy)*u,tax=gross*(S.prem?.04:.08),plc=S.sell==='order'?gross*.025:0,ok=c.profit>0;
  h+=`<div class='kp'><div class='kc'><small>Объём выпуска</small><b>📦 ${f(u,0)}</b><small>единиц</small></div><div class='kc'><small>Себестоимость</small><b>🪙 ${f(c.total,0)}</b><small>серебра</small></div><div class='kc ${ok?'hi':'lo'}'><small>Прибыль</small><b style='color:var(--${ok?'g':'r'})'>${ok?'▲ +':'▼ '}${f(c.profit,0)}</b><small>серебра</small></div><div class='kc'><span class='ring' style='--p:${Math.max(0,Math.min(100,c.roi))}'><i></i></span><small>Рентабельность</small><b>${f(c.roi,1)} %</b></div></div><div class='vd ${cl}'>${cl==='s-g'?'✔ Производство выгодно!':cl==='s-y'?'◆ Прибыль ниже порога '+S.thr+' %':'✖ Производство убыточно'}</div>
  <details open><summary>Подробнее о расчёте</summary><dl><dt>Выручка (с учётом налогов)</dt><dd>${f(c.rev,0)}</dd><dt>Расходы на ресурсы</dt><dd>${f(c.total-c.fee,0)}</dd><dt>Возвращено ресурсами (${f(c.rr*100,2)} %)</dt><dd>${f(c.ret,0)}</dd><dt>Плата за станцию (тариф ${c.tf})</dt><dd>${f(c.fee,0)}</dd><dt>Налог с продаж (${S.prem?4:8} %)</dt><dd>${f(tax,0)}</dd>${plc?`<dt>Плата за размещение (2,5 %)</dt><dd>${f(plc,0)}</dd>`:''}</dl></details>
- <details><summary>Ингредиенты</summary><dl>${c.lines.map(l=>`<dt>${l[0]} ×${f(l[1],0)}${l[4]?' (артефакт)':''}</dt><dd>${f(l[3],0)}</dd>`).join('')}</dl></details><div class='net'><span>Чистая прибыль</span><span style='color:var(--${ok?'g':'r'})'>${ok?'+':''}${f(c.profit,0)}</span></div>`}
+ <details><summary>Ингредиенты</summary><dl>${c.lines.map(l=>`<dt>${l[0]} ×${f(l[1],0)}${l[4]?' (не возвращается)':''}</dt><dd>${f(l[3],0)}</dd>`).join('')}</dl></details><div class='net'><span>Чистая прибыль</span><span style='color:var(--${ok?'g':'r'})'>${ok?'+':''}${f(c.profit,0)}</span></div>`}
  $('dr').innerHTML=h;$('dr').classList.add('open');$('dro').classList.add('open');$('drx').onclick=closeDr;const p=$('drp');if(p)p.onclick=()=>{closeDr();S.tab='prices';draw()}}
 var d0=draw;draw=function(){d0();const m=$('main');
  if(!$('dr')){document.body.insertAdjacentHTML('beforeend',"<div class='dro' id='dro'></div><aside class='dr' id='dr' role='dialog' aria-modal='true' aria-label='Расчёт рецепта'></aside>");$('dro').onclick=closeDr;document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDr()})}
@@ -373,7 +374,7 @@ var d9=draw;draw=function(){if(CUR!==null&&CUR!==S.city){PC[CUR]=P;P=PC[S.city]|
   if(dd.length>2){dd[0].textContent='v1 · '+n('food')+' рецептов';dd[1].textContent='v1 · '+n('potion')+' рецептов';dd[2].textContent='v1 · '+n('refine')+' рецептов';dd[2].className=''}
   const bt=m.querySelectorAll('[data-toast]');if(bt[0])bt[0].onclick=expo;if(bt[1])bt[1].onclick=impo}};
 async function upd2(){const b=$('upd');b.disabled=true;b.textContent='Загрузка…';
- try{const ids=Object.keys(I),host='https://'+AH[S.server]+'.albion-online-data.com/api/v2/stats/prices/',parts=[];let cur=[],len=0;
+ try{const ids=scopeIds()||[],host='https://'+AH[S.server]+'.albion-online-data.com/api/v2/stats/prices/',parts=[];let cur=[],len=0;
   ids.forEach(i=>{if(len+i.length+1>3200){parts.push(cur);cur=[];len=0}cur.push(i);len+=i.length+1});if(cur.length)parts.push(cur);
   const srv={},age=d=>d&&d.slice(0,4)!=='0001'?Math.max(0,Math.round((Date.now()-Date.parse(d+'Z'))/36e5)):null;
   for(const ch of parts){const r=await fetch(host+ch.join(',')+'?locations='+encodeURIComponent(S.city)+'&qualities=1');if(!r.ok)throw new Error('HTTP '+r.status);
@@ -389,17 +390,39 @@ async function upd2(){const b=$('upd');b.disabled=true;b.textContent='Загру
 $('upd').onclick=upd2;
 (async()=>{$('main').innerHTML="<div class='empty'>Загрузка данных…</div>";
  let D;try{D=await (await fetch('data.json')).json()}catch(e){$('main').innerHTML="<div class='empty'>Не удалось загрузить data.json: "+e.message+"</div>";return}
- Object.keys(I).forEach(k=>delete I[k]);Object.assign(I,D.items);
+ Object.keys(I).forEach(k=>delete I[k]);Object.assign(I,D.items);if(I.QUESTITEM_TOKEN_AVALON)I.QUESTITEM_TOKEN_AVALON[3]=1;
  Object.keys(I).forEach(k=>{const it=I[k];if(it[5]&&it[4].indexOf('Готовые')===0)it[0]+=' .'+it[5]});
  if(window.ICOP)Object.assign(ICO,ICOP);
  R.length=0;D.recipes.forEach(r=>{['sell','buy'].forEach(f=>Object.defineProperty(r,f,{get(){return (P[r.id]||{})[f]}}));if(r.en&&r.k!=='refine')r.n+=' .'+r.en;R.push(r)});
  CT.length=0;CT.push(...D.cats);GR.length=0;GR.push(...D.groups);STN.length=0;STN.push(...D.stations);
- Object.keys(US).forEach(k=>delete US[k]);R.forEach(r=>Object.keys(r.ing).forEach(i=>(US[i]=US[i]||new Set()).add(r.st)));
+ Object.keys(US).forEach(k=>delete US[k]);R.forEach(r=>{(US[r.id]=US[r.id]||new Set()).add(r.st);Object.keys(r.ing).forEach(i=>(US[i]=US[i]||new Set()).add(r.st))});
  Object.keys(TF).forEach(k=>delete TF[k]);Object.assign(TF,{'Lymhurst|lab':370,'Lymhurst|kitchen':500,'Bridgewatch|lab':700,'Bridgewatch|kitchen':462});
  FS.calc=E0();FS.prices=E0();SS.r.k='profit';SS.r.d=-1;
  try{const z=await kv('r','state');if(z){PC=z.PC||{};Object.assign(TF,z.TF||{});S.fav=z.fav||[];Object.assign(S,z.s||{})}}catch(e){}
  S.cy=S.cy||1;$('hcity').value=S.city;$('server').value=S.server;
  CUR=S.city;P=PC[S.city]||(PC[S.city]={});READY=true;draw()})();
+</script>
+<script>
+FS.top=E0();
+function grFor(st){if(st==='all')return GR;const s=new Set();Object.keys(I).forEach(id=>{if(US[id]&&US[id].has(st))s.add(I[id][4])});return GR.filter(g=>s.has(g))}
+const okR=(r,o)=>(o.st==='all'||r.st===o.st)&&inCat(r,o.cat)&&(o.tier==='all'||r.t==o.tier)&&(o.ench==='all'||(r.en||0)==o.ench)&&r.n.toLowerCase().includes(o.q.toLowerCase());
+function scopeIds(){const o=S.tab==='calc'?FS.calc:S.tab==='prices'?FS.prices:S.tab==='top'?FS.top:null;if(!o||(o.st==='all'&&o.cat==='all'))return null;const ids=new Set();
+ if(S.tab==='prices')Object.keys(I).forEach(id=>{const it=I[id];if(it[0].toLowerCase().includes(o.q.toLowerCase())&&(o.tier==='all'||it[1]==o.tier)&&(o.cat==='all'||it[4]===o.cat)&&(o.st==='all'||(US[id]&&US[id].has(o.st)))&&(o.ench==='all'||(it[5]||0)==o.ench))ids.add(id)});
+ else R.filter(r=>okR(r,o)).forEach(r=>{ids.add(r.id);Object.keys(r.ing).forEach(i=>ids.add(i))});return[...ids]}
+function topV(){const fav=S.sub==='fav',o=FS.top;let cs=fav?R.filter(r=>S.fav.includes(r.id)&&okR(r,o)).map(calc):R.filter(r=>okR(r,o)).map(calc).filter(c=>!c.miss&&c.profit>0);cs=sortRows(cs);if(!fav)cs=cs.slice(0,25);
+ return bar('top')+"<p class='mut'>Самые выгодные рецепты при текущих параметрах: "+S.city+", "+(S.prem?'премиум':'без премиума')+(S.focus?', с фокусом':'')+", циклов: "+S.cy+". <a href='#' data-go='calc'>Изменить параметры</a></p><div class='sub seg'><button data-sub='top' aria-pressed='"+!fav+"'>Топ-25</button><button data-sub='fav' aria-pressed='"+fav+"'>Избранные ("+S.fav.length+")</button></div>"+table(cs,fav?'Пока пусто. Отметьте рецепты звёздочкой ☆.':'Нет прибыльных рецептов при текущих ценах и фильтрах.')}
+const cp=t=>{try{navigator.clipboard.writeText(t)}catch(e){}toast('Скопировано: '+t)};
+function edPrice(k,rid){const f=S.buy==='instant'?'sell':'buy',p=P[k]||{};$('layer').innerHTML="<div class='mod' role='dialog' aria-modal='true'><div><h3 style='margin:0 0 4px'>"+I[k][0]+"</h3><p class='mut'>"+(f==='sell'?'Цена «Купить сразу»':'Цена «Продать сразу» (ордер на покупку)')+"</p><input type='number' min='0' id='edp' value='"+(p[f]||'')+"' style='width:100%'><div class='acts'><button class='btn' id='edc'>Отмена</button><button class='btn pri' id='eds'>Сохранить</button></div></div></div>";
+ const e=$('edp');e.focus();e.onkeydown=v=>{if(v.key==='Enter')$('eds').click()};$('edc').onclick=()=>{$('layer').innerHTML=''};
+ $('eds').onclick=()=>{const v=Math.max(0,+e.value||0),q=P[k]||(P[k]={sell:0,buy:0});q[f]=v;q.src='вручную';q.age=0;$('layer').innerHTML='';draw();openDr(rid)}}
+var o4=openDr;openDr=function(id){o4(id);const dr=$('dr'),r=R.find(x=>x.id===id),nm={};Object.keys(I).forEach(k=>nm[I[k][0]]=k);
+ const h=dr.querySelector('h2');if(h)h.insertAdjacentHTML('beforeend',"<button class='ib' data-cp='"+r.n.replace(/ \.\d$/,'')+"' title='Копировать название'>⧉</button>");
+ const ds=[...dr.querySelectorAll('details')];if(ds.length>1){ds[1].open=true;ds[0].parentNode.insertBefore(ds[1],ds[0]);
+  ds[1].querySelectorAll('dt').forEach(d=>{const n=d.textContent.split(' ×')[0].trim(),k=nm[n];d.insertAdjacentHTML('beforeend',"<button class='ib' data-cp='"+n+"' title='Копировать название'>⧉</button>");
+   if(k&&d.nextElementSibling)d.nextElementSibling.insertAdjacentHTML('beforeend',"<button class='ib' data-ed='"+k+"' title='Изменить цену'>✎</button>")})}
+ dr.querySelectorAll('[data-cp]').forEach(b=>b.onclick=()=>cp(b.dataset.cp));dr.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>edPrice(b.dataset.ed,id))};
+var d10=draw;draw=function(){d10();const b=$('upd'),s=scopeIds();if(!b.textContent.startsWith('Загр')){b.disabled=!s;b.title=s?'Обновить цены для выбранной станции и категории ('+s.length+' поз.)':'Выберите станцию или категорию в фильтре на вкладке «Расчёт», «Выгодные» или «Цены»'}};
+draw();
 </script>
 </body>
 </html>
