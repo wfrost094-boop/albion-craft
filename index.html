@@ -93,6 +93,8 @@ header{position:relative}.logo{margin-right:14px}#upd{margin-left:auto}.ci .tip{
 <main id="main"></main>
 <div id="layer"></div>
 <script>
+var hidden=r=>{try{return S.hide.includes(r.id)}catch(e){return false}};
+var volOk=r=>{try{if(!(S.vmin>0||S.vmax>0))return true;const v=(VOL[S.city]||{})[r.pid||r.id];if(v==null)return false;return v>=S.vmin&&(!(S.vmax>0)||v<=S.vmax)}catch(e){return true}};
 const CITIES=['Fort Sterling','Lymhurst','Bridgewatch','Martlock','Thetford','Caerleon','Brecilien'];
 const TABS=[['calc','Расчёт'],['prices','Цены'],['set','Настройки'],['data','Данные']];
 // демо-данные: рецепты из файлов кулинарии и алхимии, цены условные
@@ -247,7 +249,7 @@ function sortRows(cs){const k=S.sort;return cs.sort((a,b)=>(b.miss?-1e18:b[k])-(
 function table(cs,msg){const body=cs.length?cs.map(c=>{const r=c.r,[cl,tx]=status(c),fv=S.fav.includes(r.id);
  return `<tr class="row" data-id="${r.id}"><td><button class="star" data-fav="${r.id}" aria-label="Избранное">${fv?'★':'☆'}</button></td><td><div class="nm"><span class="ico">${r.e}</span><div>${r.n}<span class="tg">T${r.t}</span><span class="tg">×${r.out}</span>${c.old?'<div class="warn">⚠ устаревшая цена</div>':''}</div></div></td><td class="mut">${stn(r.st)}</td><td>${f(c.total,0)}</td><td>${f(c.rev,0)}</td><td>${f(c.profit,0)}</td><td>${f(c.unit,0)}</td><td>${c.miss?'—':f(c.roi,1)+' %'}</td><td>${typeof volCell==='function'?volCell(r):'—'}</td><td><span class="st ${cl}">${tx}</span></td></tr>`+(S.open===r.id?detail(c):'')}).join(''):`<tr><td colspan="10"><div class="empty">${msg}</div></td></tr>`;
  return `<section class="card tw"><table><thead><tr><th></th><th>Продукт</th><th>Станция</th><th>Себестоимость партии</th><th>Выручка партии</th><th>Прибыль партии</th><th>За штуку</th><th>Рентаб.</th><th>Спрос/сут</th><th>Статус</th></tr></thead><tbody>${body}</tbody></table></section>`}
-function calcV(){const o=FS.calc;let cs=R.filter(r=>(o.st==='all'||r.st===o.st)&&inCat(r,o.cat)&&(o.tier==='all'||r.t==o.tier)&&(o.ench==='all'||(r.en||0)==o.ench)&&r.n.toLowerCase().includes(o.q.toLowerCase())).map(calc);
+function calcV(){const o=FS.calc;let cs=R.filter(r=>!hidden(r)&&volOk(r)&&(o.st==='all'||r.st===o.st)&&inCat(r,o.cat)&&(o.tier==='all'||r.t==o.tier)&&(o.ench==='all'||(r.en||0)==o.ench)&&r.n.toLowerCase().includes(o.q.toLowerCase())).map(calc);
  return bar('calc')+params()+table(sortRows(cs),o.ench!=='all'?'В демо есть только рецепты без зачарования (.0).':'Нет подходящих рецептов. Измените фильтры.')}
 function topV(){const fav=S.sub==='fav';let cs=fav?R.filter(r=>S.fav.includes(r.id)).map(calc):R.map(calc).filter(c=>!c.miss&&c.profit>0);cs=sortRows(cs);if(!fav)cs=cs.slice(0,25);
  return params()+`<div class="sub seg"><button data-sub="top" aria-pressed="${!fav}">Топ-25</button><button data-sub="fav" aria-pressed="${fav}">Избранные (${S.fav.length})</button></div>`+table(cs,fav?'Пока пусто. Отметьте рецепты звёздочкой ☆.':'Нет прибыльных рецептов при текущих ценах.')}
@@ -277,7 +279,7 @@ var c0=calc;calc=function(r){const c=c0(r);if(c.miss||S.cy===1)return c;['fee','
 function params(st){const sel=(k,l,a)=>`<label class='fld'>${l}<select data-s='${k}'>${a.map(([x,y])=>`<option value='${x}' ${S[k]===x?'selected':''}>${y}</option>`).join('')}</select></label>`,tg=(k,l)=>`<label class='chk'><input type='checkbox' data-s='${k}' ${S[k]?'checked':''}>${l}</label>`;
  return `<div class='card prm'>${sel('buy','Покупка ингредиентов',[['instant','Мгновенно'],['order','Через ордер (+2,5 %)']])}${sel('sell','Продажа продукта',[['order','Через ордер'],['instant','Мгновенно']])}<div class='tgs'>${tg('prem','Премиум')}${tg('focus','Фокус')}</div>${sel('sort','Сортировка',[['profit','Прибыль'],['unit','Прибыль за штуку'],['roi','Рентабельность']])}<label class='fld'>Циклов<input type='number' min='1' max='100000' value='${S.cy}' data-cy style='width:90px'></label>${st?sel('cst','Статус',[['all','Все'],['good','Только выгодные'],['bad','Не выгодные'],['nodata','Нет цен на ингредиенты']]):''}</div>`}
 const isGood=c=>!c.miss&&c.profit>0&&c.roi>=S.thr;
-function calcV(){const o=FS.calc;let cs=R.filter(r=>(o.st==='all'||r.st===o.st)&&inCat(r,o.cat)&&(o.tier==='all'||r.t==o.tier)&&(o.ench==='all'||(r.en||0)==o.ench)&&r.n.toLowerCase().includes(o.q.toLowerCase())).map(calc);
+function calcV(){const o=FS.calc;let cs=R.filter(r=>!hidden(r)&&volOk(r)&&(o.st==='all'||r.st===o.st)&&inCat(r,o.cat)&&(o.tier==='all'||r.t==o.tier)&&(o.ench==='all'||(r.en||0)==o.ench)&&r.n.toLowerCase().includes(o.q.toLowerCase())).map(calc);
  cs=cs.filter(c=>S.cst==='all'||(S.cst==='nodata'?c.miss:S.cst==='good'?isGood(c):(!c.miss&&!isGood(c))));
  return bar('calc')+params(1)+table(sortRows(cs),o.ench!=='all'?'В демо есть только рецепты без зачарования (.0).':'Нет подходящих рецептов. Измените фильтры.')}
 function topV(){const fav=S.sub==='fav';let cs=fav?R.filter(r=>S.fav.includes(r.id)).map(calc):R.map(calc).filter(c=>!c.miss&&c.profit>0);cs=sortRows(cs);if(!fav)cs=cs.slice(0,25);
@@ -350,26 +352,27 @@ const KI={'\ud83d\udce6':'data:image/webp;base64,UklGRooaAABXRUJQVlA4WAoAAAAQAAA
 var o3=openDr;openDr=function(id){o3(id);$('dr').querySelectorAll('.kc b').forEach(b=>{const t=b.textContent,e=Object.keys(KI).find(k=>t.indexOf(k)===0);if(e)b.innerHTML="<img class='ki' src='"+KI[e]+"' alt=''>"+t.slice(e.length).trim()})};
 </script>
 <script>
-const AH={Europe:'europe',Americas:'west',Asia:'east'},VER='1.0-beta4 (реальные данные, Слесарка, сердца, трансмутация)';
+const AH={Europe:'europe',Americas:'west',Asia:'east'},VER='1.0-beta5';
 var d5=draw;draw=function(){d5();if(S.tab!=='data')return;const m=$('main');
  m.insertAdjacentHTML('beforeend',"<section class='card' style='margin-top:16px'><h3>Проверка связи с AODP</h3><p class='mut'>Версия приложения: "+VER+". Кнопка запрашивает цены одного предмета (T4_BAG) в Lymhurst на выбранном сервере и показывает ответ. Так видно, может ли страница получать цены.</p><button class='btn pri' id='ping'>Проверить связь</button><pre id='pingout' class='mut' style='white-space:pre-wrap;margin:12px 0 0'></pre></section>");
  $('ping').onclick=async()=>{const o=$('pingout'),u='https://'+AH[S.server]+'.albion-online-data.com/api/v2/stats/prices/T4_BAG?locations=Lymhurst&qualities=1',t=performance.now();o.textContent='Запрос…\n'+u;
   try{const r=await fetch(u),j=await r.json();o.textContent='HTTP '+r.status+' · '+Math.round(performance.now()-t)+' мс · записей: '+j.length+'\n'+JSON.stringify(j[0]||{},null,1)}catch(e){o.textContent='Ошибка: '+e.name+': '+e.message+'\nАдрес: '+u+'\nЕсли страница открыта как файл (file://), откройте её по адресу сайта (https://).'}}};
 draw();
 </script>
-<script src="icons.js"></script>
+<script async src="icons.js" onload="window.ICOLOAD&&ICOLOAD()"></script>
+<script async src="icons_tm.js" onload="window.ICOLOAD&&ICOLOAD()"></script>
 <script>
 let PC={},CUR=null,svT=null,READY=false;
 const db=new Promise((ok,no)=>{try{const q=indexedDB.open('albion-craft',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)}catch(e){no(e)}});
 db.catch(()=>{});
 const kv=(m,k,v)=>db.then(d=>new Promise((ok,no)=>{const s=d.transaction('kv',m==='r'?'readonly':'readwrite').objectStore('kv'),q=m==='r'?s.get(k):s.put(v,k);q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)}));
-const snap=()=>({PC,TF,VOL,fav:S.fav,s:{city:S.city,prem:S.prem,focus:S.focus,daily:S.daily,buy:S.buy,sell:S.sell,thr:S.thr,stale:S.stale,server:S.server,cy:S.cy,mk:S.mk,hrt:S.hrt,trn:S.trn}});
+const snap=()=>({PC,TF,VOL,fav:S.fav,hide:S.hide,s:{city:S.city,prem:S.prem,focus:S.focus,daily:S.daily,buy:S.buy,sell:S.sell,thr:S.thr,stale:S.stale,server:S.server,cy:S.cy,mk:S.mk,hrt:S.hrt,trn:S.trn}});
 const save=()=>{if(!READY)return;clearTimeout(svT);svT=setTimeout(()=>{PC[S.city]=P;kv('w','state',snap()).catch(()=>{})},500)};
 var c1=calc;calc=function(r){const m=[],nd=S.buy==='instant'?'sell':'buy',pn=S.sell==='order'?'sell':'buy';
  for(const id of Object.keys(r.ing)){const p=P[id];if(!p||!(p[nd]>0))m.push(I[id][0])}
  const p=P[r.pid||r.id];if(!p||!(p[pn]>0))m.push('цена продукта');return m.length?{miss:m,r}:c1(r)};
 const expo=()=>{PC[S.city]=P;const b=new Blob([JSON.stringify(snap())],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='albion-craft-'+new Date().toISOString().slice(0,10)+'.json';a.click();toast('Экспорт: файл сохранён')};
-const impo=()=>{const i=document.createElement('input');i.type='file';i.accept='.json';i.onchange=async()=>{try{const z=JSON.parse(await i.files[0].text());if(!z.PC)throw 0;PC=z.PC;VOL=z.VOL||{};Object.assign(TF,z.TF||{});S.fav=z.fav||[];Object.assign(S,z.s||{});P=PC[S.city]||(PC[S.city]={});CUR=S.city;toast('Импорт: загружено городов '+Object.keys(PC).length);draw()}catch(e){toast('Файл не подошёл: нужен экспорт из этого приложения')}};i.click()};
+const impo=()=>{const i=document.createElement('input');i.type='file';i.accept='.json';i.onchange=async()=>{try{const z=JSON.parse(await i.files[0].text());if(!z.PC)throw 0;PC=z.PC;VOL=z.VOL||{};Object.assign(TF,z.TF||{});S.fav=z.fav||[];S.hide=z.hide||[];Object.assign(S,z.s||{});P=PC[S.city]||(PC[S.city]={});CUR=S.city;toast('Импорт: загружено городов '+Object.keys(PC).length);draw()}catch(e){toast('Файл не подошёл: нужен экспорт из этого приложения')}};i.click()};
 var d9=draw;draw=function(){if(CUR!==null&&CUR!==S.city){PC[CUR]=P;P=PC[S.city]||(PC[S.city]={});CUR=S.city}d9();save();
  if(S.tab==='data'){const m=$('main'),n=k=>R.filter(r=>r.k===k).length,dd=m.querySelectorAll('dl dd');
   if(dd.length>2){dd[0].textContent='v1 · '+n('food')+' рецептов';dd[1].textContent='v1 · '+n('potion')+' рецептов';dd[2].textContent='v1 · '+n('refine')+' рецептов';dd[2].className=''}
@@ -399,14 +402,14 @@ $('upd').onclick=upd2;
  Object.keys(US).forEach(k=>delete US[k]);R.forEach(r=>{(US[r.pid||r.id]=US[r.pid||r.id]||new Set()).add(r.st);Object.keys(r.ing).forEach(i=>(US[i]=US[i]||new Set()).add(r.st))});
  Object.keys(TF).forEach(k=>delete TF[k]);Object.assign(TF,{'Lymhurst|lab':370,'Lymhurst|kitchen':500,'Bridgewatch|lab':700,'Bridgewatch|kitchen':462});
  FS.calc=E0();FS.prices=E0();SS.r.k='profit';SS.r.d=-1;
- try{const z=await kv('r','state');if(z){PC=z.PC||{};VOL=z.VOL||{};Object.assign(TF,z.TF||{});S.fav=z.fav||[];Object.assign(S,z.s||{})}}catch(e){}
+ try{const z=await kv('r','state');if(z){PC=z.PC||{};VOL=z.VOL||{};Object.assign(TF,z.TF||{});S.fav=z.fav||[];S.hide=z.hide||[];Object.assign(S,z.s||{})}}catch(e){}
  S.cy=S.cy||1;$('hcity').value=S.city;$('server').value=S.server;
- CUR=S.city;P=PC[S.city]||(PC[S.city]={});READY=true;draw()})();
+ CUR=S.city;P=PC[S.city]||(PC[S.city]={});READY=true;ICOLOAD()})();
 </script>
 <script>
 FS.top=E0();
 function grFor(st){if(st==='all')return GR;const s=new Set();Object.keys(I).forEach(id=>{if(US[id]&&US[id].has(st))s.add(I[id][4])});return GR.filter(g=>s.has(g))}
-const okR=(r,o)=>(o.st==='all'||r.st===o.st)&&inCat(r,o.cat)&&(o.tier==='all'||r.t==o.tier)&&(o.ench==='all'||(r.en||0)==o.ench)&&r.n.toLowerCase().includes(o.q.toLowerCase());
+const okR=(r,o)=>!hidden(r)&&volOk(r)&&(o.st==='all'||r.st===o.st)&&inCat(r,o.cat)&&(o.tier==='all'||r.t==o.tier)&&(o.ench==='all'||(r.en||0)==o.ench)&&r.n.toLowerCase().includes(o.q.toLowerCase());
 function scopeIds(){const o=S.tab==='calc'?FS.calc:S.tab==='prices'?FS.prices:S.tab==='top'?FS.top:null;if(!o||(o.st==='all'&&o.cat==='all'))return null;const ids=new Set();
  if(S.tab==='prices')Object.keys(I).forEach(id=>{const it=I[id];if(it[0].toLowerCase().includes(o.q.toLowerCase())&&(o.tier==='all'||it[1]==o.tier)&&(o.cat==='all'||it[4]===o.cat)&&(o.st==='all'||(US[id]&&US[id].has(o.st)))&&(o.ench==='all'||(it[5]||0)==o.ench))ids.add(id)});
  else R.filter(r=>okR(r,o)).forEach(r=>{ids.add(r.pid||r.id);Object.keys(r.ing).forEach(i=>ids.add(i))});return[...ids]}
@@ -453,7 +456,7 @@ draw();
 let TRS=[],RALL=null;S.hrt=false;S.trn=false;
 const TRQ=()=>TRS.filter(()=>S.trn);
 function syncR(){if(!RALL)return;const want=RALL.filter(r=>!r.hv||S.hrt);if(want.length!==R.length){R.length=0;want.forEach(r=>R.push(r))}}
-var mkIndex0=mkIndex;mkIndex=function(){mkIndex0();R.filter(r=>r.mk).forEach(r=>(MK[r.pid]=MK[r.pid]||[]).push(r));TRQ().forEach(q=>(MK[q.pid]=MK[q.pid]||[]).push(q));MKN=R.length+(S.trn?1000:0)};
+var mkIndex0=mkIndex;mkIndex=function(){mkIndex0();R.filter(r=>r.mk).forEach(r=>{const k=r.pid||r.id;(MK[k]=MK[k]||[]).push(r)});TRQ().forEach(q=>(MK[q.pid]=MK[q.pid]||[]).push(q));MKN=R.length+(S.trn?1000:0)};
 var mkUnit0=mkUnit;mkUnit=function(id,seen){if(MEMO.has(id))return MEMO.get(id);let r;
  if(!S.mk&&!S.trn||!MK[id]||seen.has(id))r=null;else{const s2=new Set(seen).add(id);let best=null;
   for(const q of MK[id]){if(!S.mk&&!q.tr)continue;let cost=0,ok=true;for(const [i,n] of Object.entries(q.ing)){const u=unitP(i,s2);if(u==null){ok=false;break}cost+=n*u}if(!ok)continue;
@@ -465,6 +468,32 @@ var c3=calc;calc=function(r){MEMO.clear();if(S.trn!==MKT){MKT=S.trn;mkIndex()}co
  try{(r.nr||[]).forEach(i=>{if(I[i]&&!I[i][3]){I[i][3]=1;fl.push(i)}});return c3(r)}finally{fl.forEach(i=>I[i][3]=0)}};
 let MKT=false;
 var d11=draw;draw=function(){syncR();d11()};
+draw();
+</script>
+<script>
+S.hide=S.hide||[];S.vmin=0;S.vmax=0;
+function ICOLOAD(){if(window.ICOP)Object.assign(ICO,window.ICOP);if(window.ICOP_TM)Object.assign(ICO,window.ICOP_TM);R.forEach(r=>{if(!ICO[r.id]&&ICO[r.pid])ICO[r.id]=ICO[r.pid]});if(typeof READY!=='undefined'&&READY)draw()}
+function topV(){const o=FS.top,sb=S.sub;let cs;
+ if(sb==='hid')cs=R.filter(r=>hidden(r)).map(calc);
+ else if(sb==='fav')cs=sortRows(R.filter(r=>S.fav.includes(r.id)&&okR(r,o)).map(calc));
+ else cs=sortRows(R.filter(r=>okR(r,o)).map(calc).filter(c=>!c.miss&&c.profit>0)).slice(0,25);
+ const b=(k,t)=>"<button data-sub='"+k+"' aria-pressed='"+(sb===k)+"'>"+t+"</button>";
+ return bar('top')+"<div class='card prm'></div><p class='mut'>Самые выгодные рецепты при текущих параметрах: "+S.city+", "+(S.prem?'премиум':'без премиума')+(S.focus?', с фокусом':'')+", циклов: "+S.cy+". <a href='#' data-go='calc'>Изменить параметры</a></p><div class='sub seg' style='max-width:520px'>"+b('top','Топ-25')+b('fav','Избранные ('+S.fav.length+')')+b('hid','Скрытые ('+S.hide.length+')')+"</div>"+table(cs,sb==='hid'?'Чёрный список пуст. Кнопка ⊘ в строке скрывает рецепт из расчёта и топа.':sb==='fav'?'Пока пусто. Отметьте рецепты звёздочкой ☆.':'Нет прибыльных рецептов при текущих ценах и фильтрах.')}
+function edPrice2(k,rid,f){const p=P[k]||{};$('layer').innerHTML="<div class='mod' role='dialog' aria-modal='true'><div><h3 style='margin:0 0 4px'>"+I[k][0]+"</h3><p class='mut'>"+(f==='sell'?'Цена «Купить сразу» (мин. ордер на продажу)':'Цена «Продать сразу» (макс. ордер на покупку)')+"</p><input type='number' min='0' id='edp' value='"+(p[f]||'')+"' style='width:100%'><div class='acts'><button class='btn' id='edc'>Отмена</button><button class='btn pri' id='eds'>Сохранить</button></div></div></div>";
+ const e=$('edp');e.focus();e.onkeydown=v=>{if(v.key==='Enter')$('eds').click()};$('edc').onclick=()=>{$('layer').innerHTML=''};
+ $('eds').onclick=()=>{const v=Math.max(0,+e.value||0),q=P[k]||(P[k]={sell:0,buy:0});q[f]=v;q.src='вручную';q.age=0;$('layer').innerHTML='';draw();openDr(rid)}}
+function drMiss(r,c){const dr=$('dr'),pn=S.sell==='order'?'sell':'buy',pp=P[r.pid||r.id],pv=pp&&pp[pn]>0,nd=S.buy==='instant'?'sell':'buy',n0=r.n.replace(/ \.\d$/,''),u=r.out*S.cy;let rows='';
+ Object.entries(r.ing).forEach(([i,q])=>{const up=unitP(i,new Set([r.pid||r.id]));rows+="<dt>"+(ICO[i]?"<img class='mi' src='"+ICO[i]+"' alt=''>":'')+I[i][0]+" ×"+f(q*S.cy,0)+(I[i][3]||(r.nr||[]).includes(i)?' (не возвращается)':'')+(LASTMK.has(i)?"<span class='tg'>произвести</span>":'')+"<button class='ib' data-cp='"+I[i][0]+"' title='Копировать название'>⧉</button></dt><dd>"+(up==null?"<span class='warn'>⚠ нет цены</span>":f(q*S.cy*up,0))+"<button class='ib' data-ed2='"+i+"|"+nd+"' title='Ввести цену'>✎</button></dd>"});
+ rows+="<dt>Цена продукта ("+(S.sell==='order'?'ордер на продажу':'продать сразу')+")</dt><dd>"+(pv?f(pp[pn],0):"<span class='warn'>⚠ нет цены</span>")+"<button class='ib' data-ed2='"+(r.pid||r.id)+"|"+pn+"' title='Ввести цену'>✎</button></dd>";
+ dr.innerHTML="<div style='display:flex;justify-content:space-between;align-items:start;gap:10px'><div><h2 style='margin:0 0 4px;font-size:20px'>"+(ICO[r.id]?"<img class='big' src='"+ICO[r.id]+"' alt=''> ":r.e+' ')+r.n+"<button class='ib' data-cp='"+n0+"' title='Копировать название'>⧉</button></h2><div class='mut'>T"+r.t+" · "+stn(r.st)+" · "+S.city+" · "+f(S.cy,0)+" цикл. × "+r.out+"</div></div><button class='btn' id='drx' aria-label='Закрыть'>✕</button></div>"+
+ "<div class='kp'><div class='kc'><small>Объём выпуска</small><b><img class='ki' src='"+KI['📦']+"' alt=''>"+f(u,0)+"</b><small>единиц</small></div><div class='kc'><small>Себестоимость</small><b><img class='ki' src='"+KI['🪙']+"' alt=''>—</b><small>серебра</small></div><div class='kc'><small>Прибыль</small><b>—</b><small>серебра</small></div><div class='kc'><small>Рентабельность</small><b>—</b></div></div><div class='vd s-gr'>⚠ Не хватает цен: "+c.miss.length+". Введите их кнопкой ✎ — расчёт появится сразу.</div><details open><summary>Ингредиенты и цены</summary><dl>"+rows+"</dl></details>";
+ dr.querySelectorAll('[data-cp]').forEach(b=>b.onclick=()=>cp(b.dataset.cp));dr.querySelectorAll('[data-ed2]').forEach(b=>b.onclick=()=>{const a=b.dataset.ed2.split('|');edPrice2(a[0],r.id,a[1])});
+ $('drx').onclick=closeDr;dr.classList.add('open');$('dro').classList.add('open')}
+var o6=openDr;openDr=function(id){const r=R.find(x=>x.id===id);if(!r)return;const c=calc(r);if(c.miss){drMiss(r,c);return}o6(id)};
+var d12=draw;draw=function(){d12();const m=$('main');
+ m.querySelectorAll('tr.row').forEach(t=>{const id=t.dataset.id,td=t.cells[0],rest=S.tab==='top'&&S.sub==='hid';if(td&&!td.querySelector('.hb')){td.insertAdjacentHTML('beforeend',"<button class='star hb' title='"+(rest?'Вернуть в расчёт':'Скрыть рецепт (чёрный список)')+"' aria-label='Скрыть'>"+(rest?'↩':'⊘')+"</button>");td.querySelector('.hb').onclick=e=>{e.stopPropagation();const a=S.hide,i=a.indexOf(id);i<0?a.push(id):a.splice(i,1);draw()}}});
+ const pr=m.querySelector('.prm');if(pr&&(S.tab==='calc'||S.tab==='top')&&!pr.querySelector('[data-vm]'))pr.insertAdjacentHTML('beforeend',"<label class='fld'>Спрос/сут от<input type='number' min='0' data-vm='vmin' value='"+(S.vmin||'')+"' style='width:90px' title='Если задан фильтр, рецепты без данных о продажах скрываются'></label><label class='fld'>до<input type='number' min='0' data-vm='vmax' value='"+(S.vmax||'')+"' style='width:90px'></label>");
+ m.querySelectorAll('[data-vm]').forEach(i=>i.onchange=()=>{S[i.dataset.vm]=Math.max(0,+i.value||0);draw()})};
 draw();
 </script>
 </body>
