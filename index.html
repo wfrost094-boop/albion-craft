@@ -171,7 +171,7 @@ function setView(){return `<div class="set">
  <section class="card"><h3>Отображение</h3><label class="fld">Порог рентабельности, %<input type="number" id="thr" value="${S.thr}" min="0"></label>
  <label class="fld">Порог устаревания цен, часов<input type="number" id="stale" value="${S.stale}" min="1"></label>
  <label class="fld">Тема<select id="th2"><option value="auto">Как в системе</option><option value="light">Светлая</option><option value="dark">Тёмная</option></select></label></section>
- <section class="card"><h3>Рецепты</h3><label class="chk"><input type="checkbox" disabled>Учитывать сердца</label><label class="chk"><input type="checkbox" disabled>Учитывать трансмутацию</label><label class="chk"><input type="checkbox" data-s="mk" ${S.mk?'checked':''}>Сравнивать «купить или произвести»</label><p class="mut">Опции станут активны вместе с файлом рецептов переработки.</p><button class="btn" id="rs">Сбросить настройки</button></section></div>`}
+ <section class="card"><h3>Рецепты</h3><label class="chk"><input type="checkbox" data-s="hrt" ${S.hrt?'checked':''}>Учитывать сердца</label><label class="chk"><input type="checkbox" data-s="trn" ${S.trn?'checked':''}>Учитывать трансмутацию</label><label class="chk"><input type="checkbox" data-s="mk" ${S.mk?'checked':''}>Сравнивать «купить или произвести»</label><p class="mut">Опции станут активны вместе с файлом рецептов переработки.</p><button class="btn" id="rs">Сбросить настройки</button></section></div>`}
 function dataView(){return `<div class="set"><section class="card"><h3>Справочники</h3><dl style="display:grid;grid-template-columns:1fr auto;gap:6px"><dt>Кулинария</dt><dd style="margin:0">v1 · 6 рецептов (демо)</dd><dt>Алхимия</dt><dd style="margin:0">v1 · 2 рецепта (демо)</dd><dt>Переработка</dt><dd style="margin:0" class="warn">файл не загружен</dd></dl></section>
  <section class="card"><h3>Экспорт и импорт</h3><p class="mut">Очистка данных браузера удаляет сохранённые цены. Сделайте экспорт.</p><div style="display:flex;gap:10px"><button class="btn" data-toast="Экспорт: файл сохранён (демо)">Экспорт цен и настроек</button><button class="btn" data-toast="Импорт: принято 13 записей, конфликтов нет (демо)">Импорт</button></div></section></div>`}
 function toast(t,undo){$('layer').innerHTML=`<div class="toast" role="status">${t}${undo?'<button id="undo">Вернуть прежние цены</button>':''}</div>`;
@@ -235,7 +235,7 @@ function bar(k){const o=FS[k],pr=k==='prices';
  return `<div class="bar"><label class="fld">Поиск<input type="text" data-o="${k}" data-f="q" value="${o.q}" placeholder="Название"></label>${sel('st','Станция',STN,o.st)}${sel('cat','Категория',pr?[['all','Все'],...grFor(o.st).map(g=>[g,g])]:catOpts(o.st),o.cat)}${sel('tier','Уровень',[['all','Все'],...[1,2,3,4,5,6,7,8].map(t=>[t,'T'+t])],o.tier)}${sel('ench','Чары',[['all','Все'],...[0,1,2,3,4].map(t=>[t,'.'+t])],o.ench)}<label class="fld">Качество<select disabled><option>Все</option></select></label><button class="btn" data-reset="${k}" style="align-self:end">Сбросить</button></div>`}
 function params(){const c=(k,l)=>`<label class="chk"><input type="checkbox" data-s="${k}" ${S[k]?'checked':''}>${l}</label>`,s=(k,l,a)=>`<label class="fld">${l}<select data-s="${k}">${a.map(([x,y])=>`<option value="${x}" ${S[k]===x?'selected':''}>${y}</option>`).join('')}</select></label>`;
  return `<div class="card prm">${c('prem','Премиум')}${c('focus','Фокус')}${s('buy','Покупка ингредиентов',[['instant','Мгновенно'],['order','Через ордер (+2,5 %)']])}${s('sell','Продажа продукта',[['order','Через ордер'],['instant','Мгновенно']])}${s('sort','Сортировка',[['profit','Прибыль партии'],['unit','Прибыль за штуку'],['roi','Рентабельность']])}</div>`}
-function calc(r){const b=18+(r.k==='food'&&S.city==='Caerleon'?15:0)+(r.k==='potion'&&S.city==='Brecilien'?15:0)+(r.k==='refine'&&S.city===r.sp?40:0)+(S.focus?59:0)+S.daily;
+function calc(r){const b=18+(r.k==='food'&&S.city==='Caerleon'?15:0)+(r.k==='potion'&&S.city==='Brecilien'?15:0)+(r.k==='refine'&&S.city===r.sp?40:0)+(r.cb&&r.cb.includes(S.city)?15:0)+(S.focus?59:0)+S.daily;
  const rr=b/(100+b),lines=[],miss=[];let old=false,cost=0,art=0,ret=0;
  for(const [id,q] of Object.entries(r.ing)){const p=P[id],it=I[id];if(!p){miss.push(it[0]);continue}const u=S.buy==='instant'?p.sell:p.buy*1.025;if(p.age>S.stale)old=true;const sum=q*u;lines.push([it[0],q,u,sum,!!it[3]]);if(it[3])art+=sum;else{ret+=sum*rr;cost+=sum*(1-rr)}}
  if(miss.length)return{miss,r};
@@ -350,7 +350,7 @@ const KI={'\ud83d\udce6':'data:image/webp;base64,UklGRooaAABXRUJQVlA4WAoAAAAQAAA
 var o3=openDr;openDr=function(id){o3(id);$('dr').querySelectorAll('.kc b').forEach(b=>{const t=b.textContent,e=Object.keys(KI).find(k=>t.indexOf(k)===0);if(e)b.innerHTML="<img class='ki' src='"+KI[e]+"' alt=''>"+t.slice(e.length).trim()})};
 </script>
 <script>
-const AH={Europe:'europe',Americas:'west',Asia:'east'},VER='1.0-beta (реальные данные)';
+const AH={Europe:'europe',Americas:'west',Asia:'east'},VER='1.0-beta4 (реальные данные, Слесарка, сердца, трансмутация)';
 var d5=draw;draw=function(){d5();if(S.tab!=='data')return;const m=$('main');
  m.insertAdjacentHTML('beforeend',"<section class='card' style='margin-top:16px'><h3>Проверка связи с AODP</h3><p class='mut'>Версия приложения: "+VER+". Кнопка запрашивает цены одного предмета (T4_BAG) в Lymhurst на выбранном сервере и показывает ответ. Так видно, может ли страница получать цены.</p><button class='btn pri' id='ping'>Проверить связь</button><pre id='pingout' class='mut' style='white-space:pre-wrap;margin:12px 0 0'></pre></section>");
  $('ping').onclick=async()=>{const o=$('pingout'),u='https://'+AH[S.server]+'.albion-online-data.com/api/v2/stats/prices/T4_BAG?locations=Lymhurst&qualities=1',t=performance.now();o.textContent='Запрос…\n'+u;
@@ -361,8 +361,9 @@ draw();
 <script>
 let PC={},CUR=null,svT=null,READY=false;
 const db=new Promise((ok,no)=>{try{const q=indexedDB.open('albion-craft',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)}catch(e){no(e)}});
+db.catch(()=>{});
 const kv=(m,k,v)=>db.then(d=>new Promise((ok,no)=>{const s=d.transaction('kv',m==='r'?'readonly':'readwrite').objectStore('kv'),q=m==='r'?s.get(k):s.put(v,k);q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)}));
-const snap=()=>({PC,TF,VOL,fav:S.fav,s:{city:S.city,prem:S.prem,focus:S.focus,daily:S.daily,buy:S.buy,sell:S.sell,thr:S.thr,stale:S.stale,server:S.server,cy:S.cy,mk:S.mk}});
+const snap=()=>({PC,TF,VOL,fav:S.fav,s:{city:S.city,prem:S.prem,focus:S.focus,daily:S.daily,buy:S.buy,sell:S.sell,thr:S.thr,stale:S.stale,server:S.server,cy:S.cy,mk:S.mk,hrt:S.hrt,trn:S.trn}});
 const save=()=>{if(!READY)return;clearTimeout(svT);svT=setTimeout(()=>{PC[S.city]=P;kv('w','state',snap()).catch(()=>{})},500)};
 var c1=calc;calc=function(r){const m=[],nd=S.buy==='instant'?'sell':'buy',pn=S.sell==='order'?'sell':'buy';
  for(const id of Object.keys(r.ing)){const p=P[id];if(!p||!(p[nd]>0))m.push(I[id][0])}
@@ -393,7 +394,7 @@ $('upd').onclick=upd2;
  Object.keys(I).forEach(k=>delete I[k]);Object.assign(I,D.items);if(I.QUESTITEM_TOKEN_AVALON)I.QUESTITEM_TOKEN_AVALON[3]=1;
  Object.keys(I).forEach(k=>{const it=I[k];if(it[5]&&it[4].indexOf('Готовые')===0)it[0]+=' .'+it[5]});
  if(window.ICOP)Object.assign(ICO,ICOP);
- R.length=0;D.recipes.forEach(r=>{['sell','buy'].forEach(f=>Object.defineProperty(r,f,{get(){return (P[r.pid||r.id]||{})[f]}}));if(r.mode==='out'){const b0=r.base;Object.defineProperty(r,'out',{get(){return +(b0*(1+rrOf(this))).toFixed(2)}})}if(r.en&&r.k!=='refine')r.n+=' .'+r.en;R.push(r)});
+ RALL=[];TRS=(D.tr||[]).map(a=>({pid:a[0],ing:{[a[1]]:1},silver:a[2],out:1,v:0,tr:1,st:'mason'}));R.length=0;D.recipes.forEach(r=>{['sell','buy'].forEach(f=>Object.defineProperty(r,f,{get(){return (P[r.pid||r.id]||{})[f]}}));if(r.mode==='out'){const b0=r.base;Object.defineProperty(r,'out',{get(){return +(b0*(1+rrOf(this))).toFixed(2)}})}if(r.en&&r.k!=='refine')r.n+=' .'+r.en;RALL.push(r)});syncR();
  CT.length=0;CT.push(...D.cats);GR.length=0;GR.push(...D.groups);STN.length=0;STN.push(...D.stations);
  Object.keys(US).forEach(k=>delete US[k]);R.forEach(r=>{(US[r.pid||r.id]=US[r.pid||r.id]||new Set()).add(r.st);Object.keys(r.ing).forEach(i=>(US[i]=US[i]||new Set()).add(r.st))});
  Object.keys(TF).forEach(k=>delete TF[k]);Object.assign(TF,{'Lymhurst|lab':370,'Lymhurst|kitchen':500,'Bridgewatch|lab':700,'Bridgewatch|kitchen':462});
@@ -426,16 +427,16 @@ draw();
 </script>
 <script>
 let VOL={},MK={},MKN=0,LASTMK=new Set();S.mk=true;
-const rrOf=q=>{const b=18+(q.k==='food'&&S.city==='Caerleon'?15:0)+(q.spc&&q.spc.includes(S.city)?10:0)+(S.focus?59:0)+S.daily;return b/(100+b)};
+const rrOf=q=>{const b=18+(q.k==='food'&&S.city==='Caerleon'?15:0)+(q.spc&&q.spc.includes(S.city)?10:0)+(q.cb&&q.cb.includes(S.city)?15:0)+(S.focus?59:0)+S.daily;return b/(100+b)};
 const volCell=r=>{const v=(VOL[S.city]||{})[r.pid||r.id];return v==null?'—':f(v,v<10?1:0)};
-const mkIndex=()=>{MK={};R.filter(r=>r.id.indexOf('MK:')===0).forEach(r=>(MK[r.pid]=MK[r.pid]||[]).push(r));MKN=R.length};
+var mkIndex=()=>{MK={};R.filter(r=>r.id.indexOf('MK:')===0).forEach(r=>(MK[r.pid]=MK[r.pid]||[]).push(r));MKN=R.length};
 const mkt=i=>{const p=P[i],nd=S.buy==='instant'?'sell':'buy';return p&&p[nd]>0?(nd==='sell'?p.sell:p.buy*1.025):null};
 function unitP(i,seen){const m=mkt(i),k=mkUnit(i,seen);return k!=null&&(m==null||k<m)?k:m}
-function mkUnit(id,seen){if(!S.mk||!MK[id]||seen.has(id))return null;const s2=new Set(seen).add(id);let best=null;
+function mkUnit(id,seen){if(!MK[id]||seen.has(id))return null;const s2=new Set(seen).add(id);let best=null;
  for(const q of MK[id]){let cost=0,ok=true;for(const [i,n] of Object.entries(q.ing)){const u=unitP(i,s2);if(u==null){ok=false;break}cost+=n*u}if(!ok)continue;
   if(q.mode!=='out')cost*=1-rrOf(q);const u=(cost+q.v*.1125*q.out*(TF[S.city+'|'+q.st]||0)/100)/q.out;if(best==null||u<best)best=u}return best}
 var c2=calc;calc=function(r){if(R.length!==MKN)mkIndex();LASTMK=new Set();const sv={},fl=[];
- try{if(S.mk)for(const i of Object.keys(r.ing)){const k=mkUnit(i,new Set([r.pid||r.id])),m=mkt(i);if(k!=null&&(m==null||k<m)){sv[i]=P[i];LASTMK.add(i);P[i]={sell:k,buy:k/1.025,age:0,src:'расчёт'}}}
+ try{if(S.mk||S.trn)for(const i of Object.keys(r.ing)){const k=mkUnit(i,new Set([r.pid||r.id])),m=mkt(i);if(k!=null&&(m==null||k<m)){sv[i]=P[i];LASTMK.add(i);P[i]={sell:k,buy:k/1.025,age:0,src:'расчёт'}}}
   if(r.mode==='out')Object.keys(r.ing).forEach(i=>{if(!I[i][3]){I[i][3]=1;fl.push(i)}});
   return c2(r)}finally{fl.forEach(i=>I[i][3]=0);Object.keys(sv).forEach(i=>{if(sv[i])P[i]=sv[i];else delete P[i]})}};
 async function loadHist(ids){try{const pids=new Set(R.map(r=>r.pid||r.id)),L=ids.filter(i=>pids.has(i)),host='https://'+AH[S.server]+'.albion-online-data.com/api/v2/stats/history/',V=VOL[S.city]||(VOL[S.city]={}),t0=Date.now()-7*864e5,parts=[];let cur=[],len=0;
@@ -446,6 +447,24 @@ var o5=openDr;openDr=function(id){o5(id);const dr=$('dr'),r=R.find(x=>x.id===id)
  const ds=[...dr.querySelectorAll('details')].find(d=>/Подробнее/.test(d.textContent));
  if(ds&&!c.miss){const u=r.out*S.cy;ds.querySelector('dl').insertAdjacentHTML('beforeend',v==null?"<dt>Продаж в сутки</dt><dd>нет данных</dd>":"<dt>Продаж в сутки (среднее за 7 дн.)</dt><dd>"+f(v,v<10?1:0)+"</dd><dt>Партия покрывает</dt><dd>"+(v>0?f(u/v,1)+' сут.':'—')+"</dd>")}
  dr.querySelectorAll('details dt').forEach(d=>{const k=nm[d.textContent.split(' ×')[0].trim()];if(k&&LASTMK.has(k))d.insertAdjacentHTML('beforeend',"<span class='tg'>произвести</span>")})};
+draw();
+</script>
+<script>
+let TRS=[],RALL=null;S.hrt=false;S.trn=false;
+const TRQ=()=>TRS.filter(()=>S.trn);
+function syncR(){if(!RALL)return;const want=RALL.filter(r=>!r.hv||S.hrt);if(want.length!==R.length){R.length=0;want.forEach(r=>R.push(r))}}
+var mkIndex0=mkIndex;mkIndex=function(){mkIndex0();R.filter(r=>r.mk).forEach(r=>(MK[r.pid]=MK[r.pid]||[]).push(r));TRQ().forEach(q=>(MK[q.pid]=MK[q.pid]||[]).push(q));MKN=R.length+(S.trn?1000:0)};
+var mkUnit0=mkUnit;mkUnit=function(id,seen){if(MEMO.has(id))return MEMO.get(id);let r;
+ if(!S.mk&&!S.trn||!MK[id]||seen.has(id))r=null;else{const s2=new Set(seen).add(id);let best=null;
+  for(const q of MK[id]){if(!S.mk&&!q.tr)continue;let cost=0,ok=true;for(const [i,n] of Object.entries(q.ing)){const u=unitP(i,s2);if(u==null){ok=false;break}cost+=n*u}if(!ok)continue;
+   if(q.tr)cost+=q.silver;else{if(q.mode!=='out'&&!q.nr)cost*=1-rrOf(q);cost+=q.v*.1125*q.out*(TF[S.city+'|'+q.st]||0)/100}
+   const u=cost/q.out;if(best==null||u<best)best=u}r=best}
+ MEMO.set(id,r);return r};
+const MEMO=new Map();
+var c3=calc;calc=function(r){MEMO.clear();if(S.trn!==MKT){MKT=S.trn;mkIndex()}const fl=[];
+ try{(r.nr||[]).forEach(i=>{if(I[i]&&!I[i][3]){I[i][3]=1;fl.push(i)}});return c3(r)}finally{fl.forEach(i=>I[i][3]=0)}};
+let MKT=false;
+var d11=draw;draw=function(){syncR();d11()};
 draw();
 </script>
 </body>
