@@ -79,6 +79,7 @@ header{position:relative}.logo{margin-right:14px}#upd{margin-left:auto}.ci .tip{
 .sb{background:none;border:0;font:inherit;font-weight:600;color:inherit;cursor:pointer;padding:0;display:inline-flex;gap:5px;align-items:center}.sb span{font-size:11px;opacity:.4}.sb:hover span{opacity:.8}.sb.on span{opacity:1;color:var(--ac)}
 .ki{width:38px;height:38px;object-fit:contain;vertical-align:-10px;margin-right:6px}
 .ib{background:none;border:1px solid var(--ln);border-radius:6px;color:var(--ink2);cursor:pointer;padding:0 6px;margin-left:8px;font-size:13px;line-height:20px}.ib:hover{color:var(--ac);border-color:var(--ac)}
+.dr .nst details{margin:4px 0 8px;padding:2px 10px;background:var(--sf2)}.dr .nst dl{font-size:13px}
 </style>
 </head>
 <body>
@@ -259,7 +260,7 @@ function pricesV(){const o=FS.prices,ids=Object.keys(P).filter(id=>{const it=I[i
 function setV(){const s=setView().replace(/<label class="fld">Тариф[\s\S]*?<\/label>/,'');
  const mx=`<section class="card tw tfm" style="grid-column:1/-1"><h3>Тарифы станций (серебро за 100 питания)</h3><table><thead><tr><th>Станция</th>${CITIES.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${STN.slice(1).map(([id,n])=>`<tr><td>${n}</td>${CITIES.map(c=>`<td><input type="number" min="0" data-tf="${c}|${id}" value="${TF[c+'|'+id]||0}" aria-label="${n}, ${c}"></td>`).join('')}</tr>`).join('')}</tbody></table></section>`;
  return s.slice(0,-6)+mx+'</div>'}
-function draw(){tabs();const m=$('main');m.innerHTML={calc:calcV,top:topV,prices:pricesV,set:setV,data:dataView}[S.tab]();
+function draw(){tabs();const m=$('main');m.innerHTML={calc:calcV,top:topV,prices:pricesV,set:setV,data:dataView,inter:(typeof interV==='function'?interV:()=>'')}[S.tab]();
  m.querySelectorAll('[data-toast]').forEach(b=>b.onclick=()=>toast(b.dataset.toast));
  m.querySelectorAll('tr.row').forEach(t=>t.onclick=()=>{S.open=S.open===t.dataset.id?null:t.dataset.id;draw()});
  m.querySelectorAll('[data-fav]').forEach(b=>b.onclick=e=>{e.stopPropagation();const i=b.dataset.fav,a=S.fav;a.includes(i)?a.splice(a.indexOf(i),1):a.push(i);draw()});
@@ -352,7 +353,7 @@ const KI={'\ud83d\udce6':'data:image/webp;base64,UklGRooaAABXRUJQVlA4WAoAAAAQAAA
 var o3=openDr;openDr=function(id){o3(id);$('dr').querySelectorAll('.kc b').forEach(b=>{const t=b.textContent,e=Object.keys(KI).find(k=>t.indexOf(k)===0);if(e)b.innerHTML="<img class='ki' src='"+KI[e]+"' alt=''>"+t.slice(e.length).trim()})};
 </script>
 <script>
-const AH={Europe:'europe',Americas:'west',Asia:'east'},VER='1.0-beta5';
+const AH={Europe:'europe',Americas:'west',Asia:'east'},VER='1.0-beta6';
 var d5=draw;draw=function(){d5();if(S.tab!=='data')return;const m=$('main');
  m.insertAdjacentHTML('beforeend',"<section class='card' style='margin-top:16px'><h3>Проверка связи с AODP</h3><p class='mut'>Версия приложения: "+VER+". Кнопка запрашивает цены одного предмета (T4_BAG) в Lymhurst на выбранном сервере и показывает ответ. Так видно, может ли страница получать цены.</p><button class='btn pri' id='ping'>Проверить связь</button><pre id='pingout' class='mut' style='white-space:pre-wrap;margin:12px 0 0'></pre></section>");
  $('ping').onclick=async()=>{const o=$('pingout'),u='https://'+AH[S.server]+'.albion-online-data.com/api/v2/stats/prices/T4_BAG?locations=Lymhurst&qualities=1',t=performance.now();o.textContent='Запрос…\n'+u;
@@ -494,6 +495,48 @@ var d12=draw;draw=function(){d12();const m=$('main');
  m.querySelectorAll('tr.row').forEach(t=>{const id=t.dataset.id,td=t.cells[0],rest=S.tab==='top'&&S.sub==='hid';if(td&&!td.querySelector('.hb')){td.insertAdjacentHTML('beforeend',"<button class='star hb' title='"+(rest?'Вернуть в расчёт':'Скрыть рецепт (чёрный список)')+"' aria-label='Скрыть'>"+(rest?'↩':'⊘')+"</button>");td.querySelector('.hb').onclick=e=>{e.stopPropagation();const a=S.hide,i=a.indexOf(id);i<0?a.push(id):a.splice(i,1);draw()}}});
  const pr=m.querySelector('.prm');if(pr&&(S.tab==='calc'||S.tab==='top')&&!pr.querySelector('[data-vm]'))pr.insertAdjacentHTML('beforeend',"<label class='fld'>Спрос/сут от<input type='number' min='0' data-vm='vmin' value='"+(S.vmin||'')+"' style='width:90px' title='Если задан фильтр, рецепты без данных о продажах скрываются'></label><label class='fld'>до<input type='number' min='0' data-vm='vmax' value='"+(S.vmax||'')+"' style='width:90px'></label>");
  m.querySelectorAll('[data-vm]').forEach(i=>i.onchange=()=>{S[i.dataset.vm]=Math.max(0,+i.value||0);draw()})};
+draw();
+</script>
+<script>
+S.isub='make';FS.inter=E0();TABS.splice(2,0,['inter','Межгород']);
+let DRC=1,DRID=null;
+function bestProd(i){let best=null,bc=null;for(const q of MK[i]||[]){if(!S.mk&&!q.tr)continue;let cost=0,ok=true;for(const [k,n] of Object.entries(q.ing)){const u=unitP(k,new Set([i]));if(u==null){ok=false;break}cost+=n*u}if(!ok)continue;
+ if(q.tr)cost+=q.silver;else{if(q.mode!=='out'&&!q.nr)cost*=1-rrOf(q);cost+=q.v*.1125*q.out*(TF[S.city+'|'+q.st]||0)/100}const u=cost/q.out;if(bc==null||u<bc){bc=u;best=q}}return best}
+function nestHTML(i,need,dep){const q=bestProd(i);if(!q)return '';const cr=need/q.out;let rows='';
+ for(const [k,n] of Object.entries(q.ing)){const a=n*cr,up=unitP(k,new Set([i]));rows+="<dt>"+I[k][0]+" ×"+f(a,a<10?1:0)+"<button class='ib' data-cp='"+I[k][0]+"' title='Копировать название'>⧉</button></dt><dd>"+(up==null?"<span class='warn'>⚠ нет цены</span>":f(a*up,0))+"</dd>";
+  if(dep<2){const mu=mkUnit(k,new Set([i])),m=mkt(k);if(mu!=null&&(m==null||mu<m))rows+="<div class='nst' style='grid-column:1/-1'>"+nestHTML(k,a,dep+1)+"</div>"}}
+ return "<details><summary>Как произвести: "+(q.tr?'трансмутация (+'+f(q.silver*cr,0)+' серебра)':stn(q.st))+"</summary><dl>"+rows+"</dl></details>"}
+function postDr(id){const dr=$('dr');if(!dr.classList.contains('open'))return;const h=dr.querySelector('h2');
+ if(h&&!dr.querySelector('#drcy'))h.parentNode.insertAdjacentHTML('beforeend',"<label class='mut' style='display:block;margin-top:6px'>Циклов в этой панели <input id='drcy' type='number' min='1' value='"+DRC+"' style='width:80px'></label>");
+ const ci=$('drcy');if(ci)ci.onchange=()=>{DRC=Math.max(1,Math.floor(+ci.value)||1);openDr(id)};
+ const nm={};Object.keys(I).forEach(k=>nm[I[k][0]]=k);
+ dr.querySelectorAll('details dt').forEach(d=>{if(!d.querySelector('.tg')||d.nextElementSibling&&d.nextElementSibling.nextElementSibling&&d.nextElementSibling.nextElementSibling.classList.contains('nst'))return;
+  const n=d.textContent.split(' ×')[0].trim(),k=nm[n],m=d.textContent.match(/×([\d  ,.]+)/);if(!k||!MK[k])return;const need=parseFloat(m[1].replace(/[\s\u00a0\u202f]/g,'').replace(',','.'))||1;
+  const dd=d.nextElementSibling;dd.insertAdjacentHTML('afterend',"<div class='nst' style='grid-column:1/-1'>"+nestHTML(k,need,0)+"</div>")});
+ dr.querySelectorAll('[data-cp]').forEach(b=>b.onclick=()=>cp(b.dataset.cp))}
+var o7=openDr;openDr=function(id){if(id!==DRID){DRID=id;DRC=S.cy}const sv=S.cy;S.cy=DRC;try{o7(id);postDr(id)}finally{S.cy=sv}};
+var cd7=closeDr;closeDr=function(){DRID=null;cd7()};
+const cityRun=(c,fn)=>{const sc=S.city,sp=P;PC[sc]=sp;S.city=c;P=PC[c]||{};try{return fn()}finally{S.city=sc;P=sp}};
+const net=(p)=>p*(1-(S.prem?.04:.08)-(S.sell==='order'?.025:0));
+const cell=(c,v,d)=>c?"<b>"+c+"</b> · "+f(v,0)+(d==null?'':" · <span class='mut'>спрос "+f(d,d<10?1:0)+"/сут</span>"):'—';
+function interV(){const o=FS.inter,mk=S.isub!=='buy';PC[S.city]=P;
+ const has=CITIES.filter(c=>PC[c]&&Object.keys(PC[c]).length);
+ const sb=(k,t)=>"<button data-isub='"+k+"' aria-pressed='"+(S.isub===k)+"'>"+t+"</button>";
+ const head=bar('inter')+"<div class='sub seg' style='max-width:420px'>"+sb('make','Произвести')+sb('buy','Купить готовое')+"</div><p class='mut'>Города с загруженными ценами: "+(has.map(c=>c+' ('+Object.keys(PC[c]).length+')').join(', ')||'нет')+". Чтобы сравнивать города, загрузите цены в каждом: выберите город сверху и нажмите «Обновить цены» на вкладке «Цены».</p>";
+ if(o.st==='all'&&o.cat==='all')return head+"<section class='card'><div class='empty'>Выберите станцию или категорию в фильтре.</div></section>";
+ const v0=S.vmin,v1=S.vmax;S.vmin=S.vmax=0;let list;try{list=R.filter(r=>okR(r,o))}finally{S.vmin=v0;S.vmax=v1}
+ const nd=S.buy==='instant'?'sell':'buy',pn=S.sell==='order'?'sell':'buy',rows=[],seen=new Set();
+ const bestSell=pid=>{let s=null;has.forEach(c=>{const p=PC[c][pid];if(p&&p[pn]>0){const n=net(p[pn]);if(!s||n>s.n)s={c,n,d:(VOL[c]||{})[pid]}}});return s};
+ list.forEach(r=>{const pid=r.pid||r.id;let a=null;
+  if(mk){has.forEach(c=>cityRun(c,()=>{const cc=calc(r);if(cc.miss)return;const u=cc.total/(r.out*S.cy);if(!a||u<a.v)a={c,v:u}}))}
+  else{if(seen.has(pid))return;seen.add(pid);has.forEach(c=>{const p=PC[c][pid];if(p&&p[nd]>0){const u=nd==='sell'?p.sell:p.buy*1.025;if(!a||u<a.v)a={c,v:u}}})}
+  const s=bestSell(pid);if(a&&s)rows.push({r,a,s,pf:s.n-a.v,roi:(s.n-a.v)/a.v*100})});
+ rows.sort((x,y)=>y.pf-x.pf);
+ const body=rows.slice(0,200).map(x=>{const r=x.r;return "<tr><td><div class='nm'><span class='ico"+(ICO[r.id]?' im':'')+"'>"+(ICO[r.id]?"<img src='"+ICO[r.id]+"' alt=''>":r.e)+"</span><div>"+r.n+"<span class='tg'>T"+r.t+"</span></div></div></td><td>"+cell(x.a.c,x.a.v)+"</td><td>"+cell(x.s.c,x.s.n,x.s.d)+"</td><td>"+f(x.pf,0)+"</td><td>"+f(x.roi,1)+" %</td></tr>"}).join('')||"<tr><td colspan='5'><div class='empty'>Нет данных: нужны цены хотя бы в одном городе (для «Произвести» ещё и на ингредиенты).</div></td></tr>";
+ return head+"<section class='card tw'><table><thead><tr><th>Продукт</th><th>"+(mk?'Производство: город · себестоимость/шт':'Покупка: город · цена/шт')+"</th><th>Сбыт: город · цена после налогов/шт · спрос</th><th>Прибыль/шт</th><th>"+(mk?'Рентаб.':'Наценка')+"</th></tr></thead><tbody>"+body+"</tbody></table></section>"}
+var d13=draw;draw=function(){d13();const m=$('main');
+ m.querySelectorAll('tr.row').forEach(t=>{t.onclick=()=>{DRID=null;openDr(t.dataset.id)}});
+ m.querySelectorAll('[data-isub]').forEach(b=>b.onclick=()=>{S.isub=b.dataset.isub;draw()})};
 draw();
 </script>
 </body>
