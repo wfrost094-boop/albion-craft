@@ -353,7 +353,7 @@ const KI={'\ud83d\udce6':'data:image/webp;base64,UklGRooaAABXRUJQVlA4WAoAAAAQAAA
 var o3=openDr;openDr=function(id){o3(id);$('dr').querySelectorAll('.kc b').forEach(b=>{const t=b.textContent,e=Object.keys(KI).find(k=>t.indexOf(k)===0);if(e)b.innerHTML="<img class='ki' src='"+KI[e]+"' alt=''>"+t.slice(e.length).trim()})};
 </script>
 <script>
-const AH={Europe:'europe',Americas:'west',Asia:'east'},VER='1.0-beta9';
+const AH={Europe:'europe',Americas:'west',Asia:'east'},VER='1.0-beta10';
 var d5=draw;draw=function(){d5();if(S.tab!=='data')return;const m=$('main');
  m.insertAdjacentHTML('beforeend',"<section class='card' style='margin-top:16px'><h3>Проверка связи с AODP</h3><p class='mut'>Версия приложения: "+VER+". Кнопка запрашивает цены одного предмета (T4_BAG) в Lymhurst на выбранном сервере и показывает ответ. Так видно, может ли страница получать цены.</p><button class='btn pri' id='ping'>Проверить связь</button><pre id='pingout' class='mut' style='white-space:pre-wrap;margin:12px 0 0'></pre></section>");
  $('ping').onclick=async()=>{const o=$('pingout'),u='https://'+AH[S.server]+'.albion-online-data.com/api/v2/stats/prices/T4_BAG?locations=Lymhurst&qualities=1',t=performance.now();o.textContent='Запрос…\n'+u;
@@ -363,6 +363,7 @@ draw();
 <script async src="icons.js" onload="window.ICOLOAD&&ICOLOAD()"></script>
 <script async src="icons_tm.js" onload="window.ICOLOAD&&ICOLOAD()"></script>
 <script async src="icons_ht.js" onload="window.ICOLOAD&&ICOLOAD()"></script>
+<script async src="icons_art.js" onload="window.ICOLOAD&&ICOLOAD()"></script>
 <script>
 let PC={},CUR=null,svT=null,READY=false;
 const db=new Promise((ok,no)=>{try{const q=indexedDB.open('albion-craft',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)}catch(e){no(e)}});
@@ -474,7 +475,7 @@ draw();
 </script>
 <script>
 S.hide=S.hide||[];S.vmin=0;S.vmax=0;
-function ICOLOAD(){if(window.ICOP)Object.assign(ICO,window.ICOP);if(window.ICOP_TM)Object.assign(ICO,window.ICOP_TM);if(window.ICOP_HT)Object.assign(ICO,window.ICOP_HT);R.forEach(r=>{if(!ICO[r.id]&&ICO[r.pid])ICO[r.id]=ICO[r.pid]});if(typeof READY!=='undefined'&&READY)draw()}
+function ICOLOAD(){if(window.ICOP)Object.assign(ICO,window.ICOP);if(window.ICOP_TM)Object.assign(ICO,window.ICOP_TM);if(window.ICOP_HT)Object.assign(ICO,window.ICOP_HT);if(window.ICOP_ART)Object.assign(ICO,window.ICOP_ART);R.forEach(r=>{if(!ICO[r.id]&&ICO[r.pid])ICO[r.id]=ICO[r.pid]});if(typeof READY!=='undefined'&&READY)draw()}
 function topV(){const o=FS.top,sb=S.sub;let cs;
  if(sb==='hid')cs=R.filter(r=>hidden(r)).map(calc);
  else if(sb==='fav')cs=sortRows(R.filter(r=>S.fav.includes(r.id)&&okR(r,o)).map(calc));
